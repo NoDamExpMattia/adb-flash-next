@@ -4,13 +4,10 @@ ADB Flash Next is an experimental Windows desktop app built with Python and PySi
 
 ## Project status
 
-<<<<<<< HEAD
-New releases drop every week. Currently everything is working but not confirmed to succesfully work since the program hasn't been tested yet.
+
+New releases drop every week. Currently everything is working but not confirmed to succesfully work.
 Supported image destinations are `boot`, `dtbo`, `vendor_boot`, `recovery`, `init_boot`, and `vbmeta`. 
 
-=======
-Currently the program is in a very good phase! Everything is confirmed to work and probably will in future updates!
->>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 ## Safety
 
 - Flashing the wrong image can make a device fail to boot or require a full recovery.
@@ -30,8 +27,6 @@ Currently the program is in a very good phase! Everything is confirmed to work a
 - Python 3.11 or newer
 - Google Android SDK Platform-Tools (`adb` and `fastboot`), installed separately and selected in Settings
 - A suitable Windows USB driver for your device, if required
-
-Platform-Tools are not included in this repository. Download them from [Google's Platform-Tools page](https://developer.android.com/tools/releases/platform-tools).
 
 ## Run from source
 
@@ -57,7 +52,6 @@ On first launch, use **Settings → Auto-detect** or **Browse…** to select the
 
 The app performs preflight checks, executes one Fastboot command at a time, and stops after the first failed step. Do not disconnect the device during a flash.
 
-<<<<<<< HEAD
 ## Xiaomi bootloader unlock
 
 **Utilities → Unlock bootloader for Xiaomi devices** guides you through Xiaomi's official Mi Unlock process (Xiaomi, Redmi and POCO phones, device in Fastboot).
@@ -69,7 +63,6 @@ The app performs preflight checks, executes one Fastboot command at a time, and 
 It does not bypass Xiaomi's waiting period or limits: when Xiaomi refuses, the app explains why. Users of the built `.exe` do not need Python; everything is bundled. The protocol code is adapted from MiUnlockTool and migate, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 =======
->>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 ## Run the test suite
 
 ```powershell
@@ -84,8 +77,4 @@ python tools/smoke_test.py
 
 ## License
 
-<<<<<<< HEAD
-No license has been selected yet. Until a license is added, default copyright rules apply; a public GitHub repository is not automatically open-source software. See [GitHub's licensing guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
-=======
 This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for details.
->>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
