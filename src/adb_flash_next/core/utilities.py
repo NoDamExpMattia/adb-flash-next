@@ -53,6 +53,7 @@ PATCH_VBMETA = UtilityAction(
     "device's verification state; use it only if your ROM's instructions say so.",
 )
 
+<<<<<<< HEAD
 # Not part of ACTIONS: it is not a single Fastboot command but a guided process with its own dialog.
 XIAOMI_UNLOCK = UtilityAction(
     "xiaomi_unlock", "Unlock bootloader for Xiaomi devices", "Official Mi Unlock process", "lock",
@@ -60,6 +61,8 @@ XIAOMI_UNLOCK = UtilityAction(
     "protections. Only for Xiaomi, Redmi and POCO phones.",
 )
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 ACTIONS: dict[str, UtilityAction] = {
     a.key: a for a in (ERASE_USERDATA, ERASE_METADATA, ERASE_FRP, PATCH_VBMETA)
 }
@@ -81,6 +84,7 @@ def fastboot_readiness(device: DeviceInfo | None) -> tuple[bool, str, str]:
     )
 
 
+<<<<<<< HEAD
 def xiaomi_unlock_readiness(device: DeviceInfo | None) -> tuple[bool, str, str]:
     """(ready, short status, hint) for starting the Xiaomi unlock on `device`."""
     ready, text, hint = fastboot_readiness(device)
@@ -96,6 +100,8 @@ def xiaomi_unlock_readiness(device: DeviceInfo | None) -> tuple[bool, str, str]:
     return True, text, ""
 
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 def build_utility_plan(
     device: DeviceInfo | None, key: str, vbmeta_path: Path | None = None
 ) -> FlashPlan:

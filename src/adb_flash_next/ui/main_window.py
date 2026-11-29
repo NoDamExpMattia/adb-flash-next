@@ -14,7 +14,11 @@ from adb_flash_next.config.constants import (
     DEFAULT_WINDOW_SIZE,
     MIN_WINDOW_SIZE,
 )
+<<<<<<< HEAD
 from adb_flash_next.config.settings import Settings, app_data_dir
+=======
+from adb_flash_next.config.settings import Settings
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 from adb_flash_next.core.fastboot_executor import FlashRunResult
 from adb_flash_next.core.flash_plan import FlashPlan, PartitionSelection, build_plan
 from adb_flash_next.core.models import DeviceInfo, Transport
@@ -29,11 +33,16 @@ from adb_flash_next.core.sideload import (
     sideload_readiness,
     validate_rom_zip,
 )
+<<<<<<< HEAD
 from adb_flash_next.core.fastboot_client import FastbootClient
 from adb_flash_next.core.mi_unlock.account import SessionStore
 from adb_flash_next.core.utilities import ACTIONS, build_utility_plan, xiaomi_unlock_readiness
 from adb_flash_next.ui.auto_flash_controller import AutoFlashController, AutoFlashServices
 from adb_flash_next.ui.dialogs.mi_unlock_dialog import MiUnlockDialog
+=======
+from adb_flash_next.core.utilities import ACTIONS, build_utility_plan
+from adb_flash_next.ui.auto_flash_controller import AutoFlashController, AutoFlashServices
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 from adb_flash_next.ui.dialogs.plan_dialog import PlanDialog
 from adb_flash_next.ui.dialogs.sideload_dialog import SideloadDialog
 from adb_flash_next.ui.m3.nav_rail import NavigationRail
@@ -62,7 +71,10 @@ class MainWindow(QMainWindow):
         self._settings = Settings()
         self._settings.load()
         self._payload_tool = locate_tool(self._settings.payload_dumper_path)
+<<<<<<< HEAD
         self._mi_store = SessionStore(app_data_dir() / "mi_session.json")
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
         self._tools: PlatformTools | None = None
         self._detector: DetectionWorker | None = None
         self._tasks: list[FunctionWorker] = []
@@ -124,8 +136,11 @@ class MainWindow(QMainWindow):
         self.images_page.flash_requested.connect(self._on_flash_requested)
         self.images_page.stop_requested.connect(self._on_stop_requested)
         self.utilities_page.utility_requested.connect(self._on_utility_requested)
+<<<<<<< HEAD
         self.utilities_page.xiaomi_unlock_requested.connect(self._on_xiaomi_unlock_requested)
         self.settings_page.mi_signout_requested.connect(self._on_mi_signout)
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
         self.reboot_page.reboot_requested.connect(self._on_reboot_requested)
         self.install_page.sideload_requested.connect(self._on_sideload_requested)
         self.install_page.cancel_requested.connect(self._on_sideload_cancel)
@@ -149,7 +164,10 @@ class MainWindow(QMainWindow):
 
         self.settings_page.set_appearance(self._settings.theme_seed, self._settings.theme_mode)
         self.settings_page.show_payload_tool(self._payload_tool)
+<<<<<<< HEAD
         self.settings_page.show_mi_account(self._mi_store.user_id())
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
         self.auto_flash_page.set_extract_tool(self._payload_tool)
         self.show_page(0)
         self.dashboard.log("INFO", f"{APP_NAME} {APP_VERSION} started.")
@@ -376,6 +394,7 @@ class MainWindow(QMainWindow):
         plan = build_utility_plan(self._device, key, Path(path) if path else None)
         self._confirm_and_run(plan, f"Review: {action.label}", "Run command", "utility")
 
+<<<<<<< HEAD
     def _on_xiaomi_unlock_requested(self) -> None:
         tools = self._tools
         if tools is None:
@@ -412,6 +431,8 @@ class MainWindow(QMainWindow):
         self.settings_page.show_mi_account(None)
         self.dashboard.log("INFO", "Signed out of the saved Xiaomi session.")
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
     def _confirm_and_run(self, plan: FlashPlan, title: str, start_text: str, kind: str) -> None:
         if self._busy_name is not None:
             self.dashboard.log(

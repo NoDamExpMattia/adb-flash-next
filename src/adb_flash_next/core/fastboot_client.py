@@ -49,6 +49,7 @@ class FastbootClient:
         )
         value = parse_fastboot_var(result.combined_output, name)
         return value, result
+<<<<<<< HEAD
 
     def run_device_command(
         self,
@@ -59,3 +60,5 @@ class FastbootClient:
     ) -> CommandResult:
         """`fastboot -s <serial> <args...>`. The serial is validated like in every other command."""
         return self._run(self._device_args(serial, *args), timeout=timeout, cancel_event=cancel_event)
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73

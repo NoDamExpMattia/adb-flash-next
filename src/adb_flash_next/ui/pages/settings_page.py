@@ -45,14 +45,20 @@ class SettingsPage(QWidget):
     directory_chosen = Signal(str)
     autodetect_requested = Signal()
     payload_tool_chosen = Signal(str)
+<<<<<<< HEAD
     mi_signout_requested = Signal()
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
     appearance_changed = Signal(str, str)  # accent colour '#RRGGBB', mode 'dark' / 'light'
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._status_state = ("Checking...", "warn")
         self._payload_tool: Path | None = None
+<<<<<<< HEAD
         self._mi_user_id: str | None = None
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
         self._seed = DEFAULT_SEED
         self._mode = "dark"
         self._swatches: list[ColorSwatch] = []
@@ -177,6 +183,7 @@ class SettingsPage(QWidget):
         pay.addWidget(pay_note)
         root.addWidget(payload_card)
 
+<<<<<<< HEAD
         # ------------------------------------------------------------ Xiaomi account
         mi_card, mi = _card("Xiaomi account (Mi Unlock)")
         self._mi_status = QLabel()
@@ -198,6 +205,8 @@ class SettingsPage(QWidget):
         mi.addWidget(mi_note)
         root.addWidget(mi_card)
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
         # ------------------------------------------------------------------- About
         about_card, about = _card("About")
         app_line = QLabel(f"{APP_NAME}  v{APP_VERSION}")
@@ -219,7 +228,10 @@ class SettingsPage(QWidget):
         self._sync_appearance()
         self._render_status()
         self.show_payload_tool(None)
+<<<<<<< HEAD
         self.show_mi_account(None)
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 
     @staticmethod
     def _add_row(grid: QGridLayout, row: int, name: str) -> QLabel:
@@ -315,6 +327,7 @@ class SettingsPage(QWidget):
             text, color = f"Found: {html.escape(str(tool))}", Colors.SUCCESS
         self._payload_status.setText(f'<span style="color:{color}">{text}</span>')
 
+<<<<<<< HEAD
     def show_mi_account(self, user_id: str | None) -> None:
         self._mi_user_id = user_id
         if user_id:
@@ -324,6 +337,8 @@ class SettingsPage(QWidget):
         self._mi_status.setText(f'<span style="color:{color}">{text}</span>')
         self._mi_signout.setEnabled(bool(user_id))
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
     def _open_profile(self) -> None:
         """Open the developer's GitHub profile in the default browser (fixed address, no user input)."""
         QDesktopServices.openUrl(QUrl(AUTHOR_URL))
@@ -332,4 +347,7 @@ class SettingsPage(QWidget):
         """Re-render colours that were baked into labels."""
         self._render_status()
         self.show_payload_tool(self._payload_tool)
+<<<<<<< HEAD
         self.show_mi_account(self._mi_user_id)
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73

@@ -28,8 +28,11 @@ if (Test-Path "assets\app.ico") { $iconArgs = @("--icon", "assets\app.ico") }
     --add-data "assets;assets" --paths src main.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
 
+<<<<<<< HEAD
 Copy-Item THIRD_PARTY_NOTICES.md "dist\ADB Flash Next\THIRD_PARTY_NOTICES.md" -Force
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 $exe = "dist\ADB Flash Next\ADB Flash Next.exe"
 if (-not (Test-Path $exe)) { throw "The build finished but $exe was not created." }
 Write-Host ""

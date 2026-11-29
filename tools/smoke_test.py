@@ -35,6 +35,7 @@ from adb_flash_next.core.models import (  # noqa: E402
 )
 from adb_flash_next.core.image_validator import validate_image  # noqa: E402
 from adb_flash_next.core.sideload import SideloadOutcome, SideloadResult, validate_rom_zip  # noqa: E402
+<<<<<<< HEAD
 from adb_flash_next.core.fastboot_client import FastbootClient  # noqa: E402
 from adb_flash_next.core.mi_unlock import flow as mi_flow  # noqa: E402
 from adb_flash_next.core.mi_unlock.account import SessionStore  # noqa: E402
@@ -44,6 +45,9 @@ from adb_flash_next.ui.dialogs.mi_unlock_dialog import (  # noqa: E402
     PAGE_SERVER,
     MiUnlockDialog,
 )
+=======
+from adb_flash_next.core.utilities import build_utility_plan  # noqa: E402
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 from adb_flash_next.ui.dialogs.plan_dialog import PlanDialog  # noqa: E402
 from adb_flash_next.ui.dialogs.sideload_dialog import SideloadDialog  # noqa: E402
 from adb_flash_next.ui.main_window import MainWindow  # noqa: E402
@@ -191,6 +195,7 @@ def main() -> int:
 
     step("sideload dialog", sideload_dialog)
 
+<<<<<<< HEAD
     def xiaomi_dialog() -> None:
         # No network and no phone: the dialog is only built and its pages are shown with sample data.
         store = SessionStore(Path(tempfile.mkdtemp()) / "mi_session.json")
@@ -229,6 +234,8 @@ def main() -> int:
 
     step("xiaomi settings card", xiaomi_pages)
 
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
     def themes() -> None:
         from adb_flash_next.ui.theme import apply_theme
 

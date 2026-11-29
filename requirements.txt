@@ -1,4 +1,7 @@
 PySide6>=6.7
+<<<<<<< HEAD
 requests>=2.31
 pyaes>=1.6
 qrcode>=7.4
+=======
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73

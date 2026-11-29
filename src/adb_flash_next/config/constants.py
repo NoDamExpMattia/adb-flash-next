@@ -7,7 +7,11 @@ from pathlib import Path
 APP_NAME = "ADB Flash Next"
 AUTHOR_HANDLE = "NoDamExpMattia"  # shown in Settings > About
 AUTHOR_URL = f"https://github.com/{AUTHOR_HANDLE}"
+<<<<<<< HEAD
 APP_VERSION = "1.3.0"
+=======
+APP_VERSION = "1.2.0"
+>>>>>>> 0b2f6b1d73a0c05ce5f5361134219ff313f99c73
 
 DEFAULT_WINDOW_SIZE = (900, 650)
 MIN_WINDOW_SIZE = (760, 560)
