@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-
-screenshots/
-=======
 # Python
 __pycache__/
 *.py[cod]
@@ -38,4 +34,3 @@ Thumbs.db
 # Device images and local archives
 *.img
 *.zip
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
