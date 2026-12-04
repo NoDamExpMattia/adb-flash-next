@@ -6,11 +6,7 @@ from typing import Any, Callable
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QCloseEvent
-<<<<<<< HEAD
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QMessageBox, QStackedWidget, QWidget
-=======
-from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QMessageBox, QStackedWidget, QWidget
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
 
 from adb_flash_next.config.constants import (
     APP_NAME,
@@ -18,14 +14,11 @@ from adb_flash_next.config.constants import (
     DEFAULT_WINDOW_SIZE,
     MIN_WINDOW_SIZE,
 )
-from adb_flash_next.config.settings import Settings
+from adb_flash_next.config.settings import Settings, app_data_dir
 from adb_flash_next.core.fastboot_executor import FlashRunResult
-<<<<<<< HEAD
 from adb_flash_next.core.flash_plan import FlashPlan, PartitionSelection, build_plan
-=======
-from adb_flash_next.core.flash_plan import FlashPlan, PartitionSelection, build_plan, device_identity
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
 from adb_flash_next.core.models import DeviceInfo, Transport
+from adb_flash_next.core.payload_extractor import locate_tool
 from adb_flash_next.core.platform_tools import PlatformTools, check_directory, locate
 from adb_flash_next.core.progress import Phase, overall_percent
 from adb_flash_next.core.reboot import RebootAction, availability, run_reboot
@@ -36,20 +29,22 @@ from adb_flash_next.core.sideload import (
     sideload_readiness,
     validate_rom_zip,
 )
-from adb_flash_next.core.utilities import ACTIONS, build_utility_plan
+from adb_flash_next.core.fastboot_client import FastbootClient
+from adb_flash_next.core.mi_unlock.account import SessionStore
+from adb_flash_next.core.utilities import ACTIONS, build_utility_plan, xiaomi_unlock_readiness
+from adb_flash_next.ui.auto_flash_controller import AutoFlashController, AutoFlashServices
+from adb_flash_next.ui.dialogs.mi_unlock_dialog import MiUnlockDialog
 from adb_flash_next.ui.dialogs.plan_dialog import PlanDialog
 from adb_flash_next.ui.dialogs.sideload_dialog import SideloadDialog
 from adb_flash_next.ui.m3.nav_rail import NavigationRail
+from adb_flash_next.ui.pages.auto_flash_page import AutoFlashPage
 from adb_flash_next.ui.pages.dashboard_page import DashboardPage
 from adb_flash_next.ui.pages.images_page import ImagesPage
 from adb_flash_next.ui.pages.install_page import InstallPage
 from adb_flash_next.ui.pages.reboot_page import RebootPage
 from adb_flash_next.ui.pages.settings_page import SettingsPage
 from adb_flash_next.ui.pages.utilities_page import UtilitiesPage
-<<<<<<< HEAD
 from adb_flash_next.ui.theme import apply_theme, theme_manager
-=======
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
 from adb_flash_next.workers.base_worker import FunctionWorker
 from adb_flash_next.workers.detection_worker import DetectionWorker
 from adb_flash_next.workers.fastboot_worker import FastbootWorker
@@ -66,6 +61,8 @@ class MainWindow(QMainWindow):
 
         self._settings = Settings()
         self._settings.load()
+        self._payload_tool = locate_tool(self._settings.payload_dumper_path)
+        self._mi_store = SessionStore(app_data_dir() / "mi_session.json")
         self._tools: PlatformTools | None = None
         self._detector: DetectionWorker | None = None
         self._tasks: list[FunctionWorker] = []
@@ -86,10 +83,12 @@ class MainWindow(QMainWindow):
         self.utilities_page = UtilitiesPage()
         self.reboot_page = RebootPage()
         self.install_page = InstallPage()
+        self.auto_flash_page = AutoFlashPage()
 
         # (label, rail icon, page)
         self._pages: list[tuple[str, str, QWidget]] = [
             ("Dashboard", "dashboard", self.dashboard),
+            ("Auto Flash", "auto", self.auto_flash_page),
             ("Images", "images", self.images_page),
             ("Utilities", "utilities", self.utilities_page),
             ("Reboot", "reboot", self.reboot_page),
@@ -115,25 +114,43 @@ class MainWindow(QMainWindow):
 
         self.settings_page.directory_chosen.connect(self._on_directory_chosen)
         self.settings_page.autodetect_requested.connect(self._on_autodetect)
-<<<<<<< HEAD
         self.settings_page.appearance_changed.connect(self._on_appearance_changed)
+        self.settings_page.payload_tool_chosen.connect(self._on_payload_tool_chosen)
         theme_manager().changed.connect(self._on_theme_changed)
-=======
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
         self.dashboard.refresh_requested.connect(self._on_refresh)
         self.dashboard.device_selected.connect(self._on_device_selected)
+        self.dashboard.device_selected.connect(self.auto_flash_page.set_device)
         self.images_page.selections_changed.connect(self._on_selections_changed)
         self.images_page.flash_requested.connect(self._on_flash_requested)
         self.images_page.stop_requested.connect(self._on_stop_requested)
         self.utilities_page.utility_requested.connect(self._on_utility_requested)
+        self.utilities_page.xiaomi_unlock_requested.connect(self._on_xiaomi_unlock_requested)
+        self.settings_page.mi_signout_requested.connect(self._on_mi_signout)
         self.reboot_page.reboot_requested.connect(self._on_reboot_requested)
         self.install_page.sideload_requested.connect(self._on_sideload_requested)
         self.install_page.cancel_requested.connect(self._on_sideload_cancel)
 
-<<<<<<< HEAD
+        self.auto_flash = AutoFlashController(
+            self.auto_flash_page,
+            AutoFlashServices(
+                parent=self,
+                tools=lambda: self._tools,
+                selected_device=self.dashboard.selected_device,
+                begin=self._begin,
+                end=self._end,
+                pause_detection=lambda: self._detector.pause() if self._detector else None,
+                resume_detection=lambda: self._detector.resume() if self._detector else None,
+                log=self.dashboard.log,
+                show_progress=self._show_progress,
+                payload_tool=lambda: self._payload_tool,
+            ),
+            parent=self,
+        )
+
         self.settings_page.set_appearance(self._settings.theme_seed, self._settings.theme_mode)
-=======
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
+        self.settings_page.show_payload_tool(self._payload_tool)
+        self.settings_page.show_mi_account(self._mi_store.user_id())
+        self.auto_flash_page.set_extract_tool(self._payload_tool)
         self.show_page(0)
         self.dashboard.log("INFO", f"{APP_NAME} {APP_VERSION} started.")
         self.images_page.publish()
@@ -144,6 +161,14 @@ class MainWindow(QMainWindow):
     def show_page(self, index: int) -> None:
         """Select a page in both the rail and the stack."""
         self._rail.set_current(index)
+
+    def show_page_named(self, label: str) -> None:
+        """Select a page by its label, e.g. 'Images'."""
+        for index, (name, _icon, _page) in enumerate(self._pages):
+            if name == label:
+                self.show_page(index)
+                return
+        raise ValueError(f"No page named {label!r}")
 
     # ---------------------------------------------------------- device and plan state
     def _on_device_selected(self, device: DeviceInfo | None) -> None:
@@ -181,8 +206,20 @@ class MainWindow(QMainWindow):
         self.utilities_page.set_busy(False)
         self.reboot_page.set_busy(False)
 
-<<<<<<< HEAD
     # ------------------------------------------------------------------ appearance
+    def _on_payload_tool_chosen(self, path: str) -> None:
+        candidate = Path(path)
+        if not candidate.is_file():
+            self.dashboard.log("ERROR", f"payload-dumper-go was not found at {path}.")
+            return
+        self._settings.payload_dumper_path = str(candidate)
+        if not self._settings.save():
+            self.dashboard.log("WARNING", f"Could not save settings to {self._settings.path}")
+        self._payload_tool = locate_tool(self._settings.payload_dumper_path)
+        self.settings_page.show_payload_tool(self._payload_tool)
+        self.auto_flash_page.set_extract_tool(self._payload_tool)
+        self.dashboard.log("SUCCESS", f"payload-dumper-go set to {candidate}.")
+
     def _on_appearance_changed(self, seed: str, mode: str) -> None:
         """The user picked a colour or a mode in Settings: apply it live and remember it."""
         app = QApplication.instance()
@@ -197,12 +234,11 @@ class MainWindow(QMainWindow):
 
     def _on_theme_changed(self) -> None:
         """Re-render every page that baked colours into its labels."""
-        for page in (self.dashboard, self.images_page, self.utilities_page, self.install_page, self.settings_page):
+        for page in (self.dashboard, self.auto_flash_page, self.images_page, self.utilities_page,
+                     self.install_page, self.settings_page):
             page.apply_theme()
         self.update()
 
-=======
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
     # ------------------------------------------------------------ background tasks
     def _run_task(
         self,
@@ -340,6 +376,42 @@ class MainWindow(QMainWindow):
         plan = build_utility_plan(self._device, key, Path(path) if path else None)
         self._confirm_and_run(plan, f"Review: {action.label}", "Run command", "utility")
 
+    def _on_xiaomi_unlock_requested(self) -> None:
+        tools = self._tools
+        if tools is None:
+            self.dashboard.log("ERROR", "Fastboot needs Platform-Tools. Select them in Settings.")
+            return
+        device = self.dashboard.selected_device()
+        ready, text, hint = xiaomi_unlock_readiness(device)
+        if not ready or device is None:
+            self.dashboard.log("ERROR", f"Xiaomi unlock is not available: {text}. {hint}".strip())
+            return
+        if not self._begin("xiaomi unlock"):
+            return
+        if self._detector is not None:
+            self._detector.pause()  # polling must not interfere with the unlock
+        try:
+            dialog = MiUnlockDialog(
+                self._mi_store, FastbootClient(tools.fastboot), device, self.dashboard.log, parent=self
+            )
+            dialog.exec()
+            succeeded = dialog.was_successful()
+        finally:
+            if self._detector is not None:
+                self._detector.resume()
+            self._end()
+            self.settings_page.show_mi_account(self._mi_store.user_id())
+        if succeeded:
+            self.dashboard.log("INFO", "Xiaomi unlock finished. Press Refresh on the Dashboard to see the device again.")
+
+    def _on_mi_signout(self) -> None:
+        if self._busy_name is not None:
+            self.dashboard.log("WARNING", f"Another operation is running ({self._busy_name}). Wait for it to finish.")
+            return
+        self._mi_store.clear()
+        self.settings_page.show_mi_account(None)
+        self.dashboard.log("INFO", "Signed out of the saved Xiaomi session.")
+
     def _confirm_and_run(self, plan: FlashPlan, title: str, start_text: str, kind: str) -> None:
         if self._busy_name is not None:
             self.dashboard.log(
@@ -366,23 +438,6 @@ class MainWindow(QMainWindow):
                 "ERROR", "The selected device changed or left Fastboot mode. Nothing was run."
             )
             return
-<<<<<<< HEAD
-=======
-        current_identity = device_identity(device)
-        planned_identity = {
-            "device_serial": plan.device_serial,
-            "device_label": plan.device_label,
-            "mode_text": plan.mode_text,
-            "scheme_text": plan.scheme_text,
-            "slot_text": plan.slot_text,
-        }
-        if current_identity != planned_identity:
-            self.dashboard.log(
-                "WARNING",
-                "The device details changed while the review was open. Nothing was run; review the updated plan and try again.",
-            )
-            return
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
         self._start_fastboot_job(tools, plan, kind)
 
     def _start_fastboot_job(self, tools: PlatformTools, plan: FlashPlan, kind: str) -> None:
@@ -603,6 +658,26 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------------------- close
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 (Qt naming)
+        if self.auto_flash.is_flashing():
+            QMessageBox.warning(
+                self,
+                "Auto Flash in progress",
+                "A flash command is running. Closing now could leave a partition half-written.\n\n"
+                "Wait until it finishes (or use 'Stop after current step' and wait).",
+            )
+            event.ignore()
+            return
+        if self.auto_flash.is_sideloading():
+            answer = QMessageBox.question(
+                self,
+                "Sideload in progress",
+                "Auto Flash is sending the ROM. Cancel it and quit?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
         fastboot_worker = self._fastboot_worker
         if fastboot_worker is not None and fastboot_worker.isRunning():
             QMessageBox.warning(
@@ -627,6 +702,8 @@ class MainWindow(QMainWindow):
                 return
             worker.cancel()
             worker.wait(10000)
+        self.auto_flash.shutdown()
+        self.images_page.shutdown()
         self._stop_detector()
         for task in list(self._tasks):
             task.wait(8000)

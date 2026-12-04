@@ -53,6 +53,13 @@ PATCH_VBMETA = UtilityAction(
     "device's verification state; use it only if your ROM's instructions say so.",
 )
 
+# Not part of ACTIONS: it is not a single Fastboot command but a guided process with its own dialog.
+XIAOMI_UNLOCK = UtilityAction(
+    "xiaomi_unlock", "Unlock bootloader for Xiaomi devices", "Official Mi Unlock process", "lock",
+    "Unlocking the bootloader erases all data on the phone, voids the warranty and removes security "
+    "protections. Only for Xiaomi, Redmi and POCO phones.",
+)
+
 ACTIONS: dict[str, UtilityAction] = {
     a.key: a for a in (ERASE_USERDATA, ERASE_METADATA, ERASE_FRP, PATCH_VBMETA)
 }
@@ -72,6 +79,21 @@ def fastboot_readiness(device: DeviceInfo | None) -> tuple[bool, str, str]:
         "Utilities need Fastboot mode. Use the Reboot page to restart into the bootloader, then press "
         "Refresh on the Dashboard."
     )
+
+
+def xiaomi_unlock_readiness(device: DeviceInfo | None) -> tuple[bool, str, str]:
+    """(ready, short status, hint) for starting the Xiaomi unlock on `device`."""
+    ready, text, hint = fastboot_readiness(device)
+    if not ready or device is None:
+        return ready, text, hint
+    if device.is_userspace:
+        return False, "Device is in fastbootd", (
+            "Mi Unlock needs the bootloader screen, not fastbootd. Use the Reboot page to restart into the "
+            "bootloader, then press Refresh on the Dashboard."
+        )
+    if (device.bootloader_unlocked or "").strip().lower() == "yes":
+        return False, "Bootloader is already unlocked", "There is nothing to unlock on this device."
+    return True, text, ""
 
 
 def build_utility_plan(

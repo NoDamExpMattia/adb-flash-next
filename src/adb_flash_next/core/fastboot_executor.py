@@ -59,22 +59,18 @@ def preflight(
     steps: Sequence[PlannedStep],
     cancel_event: threading.Event | None = None,
     runner: Callable[..., CommandResult] = run_command,
+    require_unlocked: bool = False,
 ) -> Preflight:
-    """Checks made right before running: device present, bootloader state, image fits partition."""
+    """Checks made right before running: device present, bootloader state, image fits partition.
+
+    With require_unlocked=True (Auto Flash) the bootloader must ANSWER 'unlocked: yes'; a locked
+    bootloader or an answer that cannot be verified both stop everything.
+    """
     errors: list[str] = []
     warnings: list[str] = []
     client = FastbootClient(tools.fastboot, runner)
 
-<<<<<<< HEAD
     serials, listing = client.list_devices(cancel_event)
-=======
-    if cancel_event is not None and cancel_event.is_set():
-        return Preflight(("Stopped before the Fastboot checks started. Nothing was run.",), ())
-
-    serials, listing = client.list_devices(cancel_event)
-    if listing.cancelled:
-        return Preflight(("Stopped during the Fastboot device check. Nothing was run.",), ())
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
     if not listing.ok:
         return Preflight((f"Could not ask Fastboot for the device list: {listing.failure_reason()}",), ())
     if serial not in serials:
@@ -82,17 +78,20 @@ def preflight(
             f"Device {serial} is not connected in Fastboot mode any more. Nothing was run.",
         ), ())
 
-<<<<<<< HEAD
     unlocked, _ = client.getvar(serial, "unlocked", cancel_event)
-=======
-    unlocked, unlocked_result = client.getvar(serial, "unlocked", cancel_event)
-    if unlocked_result.cancelled:
-        return Preflight(("Stopped during the bootloader check. Nothing was run.",), ())
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
-    if unlocked is not None and unlocked.strip().lower() == "no":
-        errors.append("The bootloader reports that it is LOCKED, so flashing and erasing would be refused.")
-    elif unlocked is None:
-        warnings.append("The bootloader did not report whether it is unlocked.")
+    answer = unlocked.strip().lower() if unlocked else None
+    if answer == "no":
+        errors.append(
+            "The bootloader is LOCKED: an unlocked bootloader is required. Nothing was run."
+        )
+    elif answer != "yes":
+        if require_unlocked:
+            errors.append(
+                "Could not verify that the bootloader is unlocked ('fastboot getvar unlocked' did not "
+                "answer 'yes'), so nothing was started."
+            )
+        elif answer is None:
+            warnings.append("The bootloader did not report whether it is unlocked.")
 
     for step in steps:
         if step.kind != "flash" or step.image is None:
@@ -101,11 +100,6 @@ def preflight(
             errors.append(f"The image file is missing: {step.image}")
             continue
         value, _ = client.getvar(serial, f"partition-size:{step.target_partition}", cancel_event)
-<<<<<<< HEAD
-=======
-        if cancel_event is not None and cancel_event.is_set():
-            return Preflight(("Stopped during the partition checks. Nothing was run.",), ())
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
         partition_size = parse_size(value)
         image_size = step.image.stat().st_size
         if partition_size is None:

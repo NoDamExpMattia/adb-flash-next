@@ -23,8 +23,10 @@ from adb_flash_next.core.utilities import (
     ERASE_METADATA,
     ERASE_USERDATA,
     PATCH_VBMETA,
+    XIAOMI_UNLOCK,
     UtilityAction,
     fastboot_readiness,
+    xiaomi_unlock_readiness,
 )
 from adb_flash_next.ui.m3.action_tile import ActionTile
 from adb_flash_next.ui.m3.button import M3Button
@@ -49,6 +51,7 @@ class UtilitiesPage(QWidget):
     """Emits `utility_requested(key, path_or_None)`. MainWindow builds the plan and confirms it."""
 
     utility_requested = Signal(str, object)
+    xiaomi_unlock_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -144,6 +147,21 @@ class UtilitiesPage(QWidget):
 
         vbmeta_layout.addWidget(self._make_tile(PATCH_VBMETA, subtitle="Disable verity and verification"))
         root.addWidget(vbmeta_card)
+
+        # --- Xiaomi ---
+        xiaomi_card, xiaomi_layout = _card("Xiaomi")
+        xiaomi_hint = QLabel(
+            "Guided bootloader unlock with your Xiaomi account (the official Mi Unlock process). It erases all "
+            "data and may require a waiting period set by Xiaomi. Only for Xiaomi, Redmi and POCO phones."
+        )
+        xiaomi_hint.setObjectName("Muted")
+        xiaomi_hint.setWordWrap(True)
+        xiaomi_layout.addWidget(xiaomi_hint)
+        xiaomi_layout.addWidget(self._make_tile(XIAOMI_UNLOCK))
+        self._xiaomi_status = QLabel()
+        self._xiaomi_status.setWordWrap(True)
+        xiaomi_layout.addWidget(self._xiaomi_status)
+        root.addWidget(xiaomi_card)
         root.addStretch()
         self._refresh()
 
@@ -162,17 +180,16 @@ class UtilitiesPage(QWidget):
         self._busy = busy
         self._refresh()
 
-<<<<<<< HEAD
     def apply_theme(self) -> None:
         self._refresh()
 
-=======
->>>>>>> e279f909c2b000f4fe73d0efad7a15caaf8d285b
     # ---------------------------------------------------------------- internals
     def _on_tile(self, action: UtilityAction) -> None:
         if self._busy:
             return
-        if action.key == "patch_vbmeta":
+        if action.key == "xiaomi_unlock":
+            self.xiaomi_unlock_requested.emit()
+        elif action.key == "patch_vbmeta":
             if self._vbmeta is None or self._vbmeta.level == LEVEL_ERROR:
                 return
             self.utility_requested.emit(action.key, self._vbmeta.info.path)
@@ -217,8 +234,15 @@ class UtilitiesPage(QWidget):
             self._file_check.setStyleSheet(f"color: {tint};")
 
         vbmeta_ok = check is not None and check.level != LEVEL_ERROR
+        mi_ready, mi_text, mi_hint = xiaomi_unlock_readiness(self._device)
+        if ready and not mi_ready:
+            self._xiaomi_status.setText(f"{mi_text}. {mi_hint}".strip())
+            self._xiaomi_status.setStyleSheet(f"color: {Colors.WARNING};")
+        else:
+            self._xiaomi_status.setText("")
         for key, tile in self._tiles.items():
-            usable = ready and not self._busy
+            tile_ready, tile_text, tile_hint = (mi_ready, mi_text, mi_hint) if key == "xiaomi_unlock" else (ready, text, hint)
+            usable = tile_ready and not self._busy
             if key == "patch_vbmeta":
                 usable = usable and vbmeta_ok
             tile.set_usable(usable)
@@ -227,11 +251,12 @@ class UtilitiesPage(QWidget):
                 "erase_metadata": "fastboot erase metadata",
                 "erase_frp": "fastboot erase frp",
                 "patch_vbmeta": "fastboot flash vbmeta --disable-verity --disable-verification",
+                "xiaomi_unlock": "Mi Unlock (fastboot oem get_token, stage, oem unlock)",
             }[key]
             if usable:
                 tile.setToolTip(command)
-            elif not ready:
-                tile.setToolTip(f"{command}\nUnavailable: {text}. {hint}".strip())
+            elif not tile_ready:
+                tile.setToolTip(f"{command}\nUnavailable: {tile_text}. {tile_hint}".strip())
             elif key == "patch_vbmeta" and not vbmeta_ok:
                 tile.setToolTip(f"{command}\nUnavailable: choose a valid vbmeta.img first.")
             else:
