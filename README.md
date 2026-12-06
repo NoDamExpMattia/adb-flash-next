@@ -20,7 +20,7 @@ New releases drop based on what I need to test first and find a way to implement
 
 ## Requirements
 
-- Windows 10 or 11
+- Windows 10 or 11 (for Linux only py -3.11 -m venv .venv and .\.venv\Scripts\Activate.ps1 are different, gonna make for Linux guide soon)
 - Python 3.11 or newer
 - Google Android SDK Platform-Tools (`adb` and `fastboot`), installed separately and selected in Settings
 - A suitable Windows USB driver for your device, if required
@@ -30,7 +30,7 @@ New releases drop based on what I need to test first and find a way to implement
 In PowerShell, from the project folder:
 
 ```powershell
-py -3.14 -m venv .venv
+py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
