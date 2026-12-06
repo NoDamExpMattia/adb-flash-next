@@ -1,0 +1,47 @@
+name: Build Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*' # Si avvia in automatico quando pubblichi un tag (es. v1.3.1)
+  workflow_dispatch: # Ti permette di avviarlo manualmente dalla scheda Actions
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Create virtual environment
+        run: python -m venv .venv
+
+      - name: Run build script
+        shell: pwsh
+        run: .\tools\build_exe.ps1
+
+      - name: Package release ZIP
+        shell: pwsh
+        run: Compress-Archive -Path "dist\ADB Flash Next\*" -DestinationPath "ADB-Flash-Next-Windows.zip" -Force
+
+      - name: Upload build artifact (for manual runs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ADB-Flash-Next-Windows
+          path: ADB-Flash-Next-Windows.zip
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ADB-Flash-Next-Windows.zip
+          generate_release_notes: true
