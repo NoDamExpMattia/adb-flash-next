@@ -1,11 +1,13 @@
-# ADB Flash Next (Soon getting a new name...)
+# ADB Flash Next
 
-ADB Flash Next is an experimental Windows desktop app built with Python and PySide6. It provides a graphical workflow for Android device detection, manually mapped Fastboot image flashing, reboot commands, Fastboot utilities, and recovery ADB sideload.
+<img width="1125" height="813" alt="2_dashboard_device" src="https://github.com/user-attachments/assets/b7487659-2e35-46f8-bf78-d23f46ac0b13" />
+
+
+ADB Flash Next is a Windows desktop app built with Python and PySide6. It provides a graphical workflow for Android device detection, manually mapped Fastboot image flashing, reboot commands, Fastboot utilities, and recovery ADB sideload.
 
 ## Project status
 
-New releases drop every week. Currently everything is working but not confirmed to succesfully work since the program hasn't been tested yet.
-Supported image destinations are `boot`, `dtbo`, `vendor_boot`, `recovery`, `init_boot`, and `vbmeta`. 
+New releases drop based on what I need to test first and find a way to implement and add more code and more features. Everything is working and is confirmed to.
 
 ## Safety
 
@@ -14,7 +16,7 @@ Supported image destinations are `boot`, `dtbo`, `vendor_boot`, `recovery`, `ini
 - Read the ROM maintainer's installation instructions and back up important data before using the app.
 - Erasing `userdata`, `metadata`, or `frp` is destructive. Use these actions only when the official instructions for your device require them.
 - The app does not format data for you. The only bootloader unlock it offers is the official Xiaomi Mi Unlock process (see below), which erases all data and is never started without your confirmation.
-- Samsung devices are outside the intended support scope.
+- Samsung devices are soon getting something possibly in ADB Flash Next 1.4.0 or 1.5.0
 
 ## Requirements
 
@@ -23,14 +25,12 @@ Supported image destinations are `boot`, `dtbo`, `vendor_boot`, `recovery`, `ini
 - Google Android SDK Platform-Tools (`adb` and `fastboot`), installed separately and selected in Settings
 - A suitable Windows USB driver for your device, if required
 
-Platform-Tools are not included in this repository. Download them from [Google's Platform-Tools page](https://developer.android.com/tools/releases/platform-tools).
-
 ## Run from source
 
 In PowerShell, from the project folder:
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
