@@ -18,12 +18,24 @@ Supported image destinations are `boot`, `dtbo`, `vendor_boot`, `recovery`, `ini
 
 ## Requirements
 
-- Windows 10 or 11
-- Python 3.11 or newer
-- Google Android SDK Platform-Tools (`adb` and `fastboot`), installed separately and selected in Settings
-- A suitable Windows USB driver for your device, if required
+- **Windows 10 or 11**, or **Linux x86_64** (AppImage, or from source)
+- Python 3.11 or newer (only to run or build from source)
+- Google Android SDK Platform-Tools (`adb` and `fastboot`). The Linux AppImage already contains them; on Windows install them separately and select them in Settings
+- A suitable Windows USB driver for your device, if required (on Linux see *Linux USB permissions* below)
 
-Platform-Tools are not included in this repository. Download them from [Google's Platform-Tools page](https://developer.android.com/tools/releases/platform-tools).
+On Windows, Platform-Tools are not included in this repository. Download them from [Google's Platform-Tools page](https://developer.android.com/tools/releases/platform-tools).
+
+### One source tree, two systems
+
+The `bin` folder can hold the programs of both systems at once and each system only picks its own:
+
+| Program | Windows | Linux |
+|---|---|---|
+| payload-dumper-go | `bin\payload-dumper-go.exe` (or `bin\windows\`) | `bin/linux/payload-dumper-go` |
+| Samsung updater (Brokkr) | `bin\samsung-updater\bin\samsung-updater.exe` | `bin/linux/samsung-updater/usr/bin/brokkr` |
+| Platform-Tools | chosen in Settings | `bin/linux/platform-tools/` |
+
+On Linux nothing has to be placed by hand: the three programs travel as the original downloads in `third_party/linux/` and `bash tools/setup_linux_tools.sh` unpacks them into `bin/linux/` (the AppImage build does it for you). A Windows `.exe` is never used on Linux, and the Windows build leaves `bin/linux` out.
 
 ## Run from source
 
@@ -38,6 +50,44 @@ python main.py
 ```
 
 On first launch, use **Settings → Auto-detect** or **Browse…** to select the extracted `platform-tools` folder.
+
+## Linux
+
+### AppImage
+
+`tools/build_appimage.ps1` (or `bash tools/build_appimage.sh`) builds `dist/ADB_Flash_Next-<version>-x86_64.AppImage`, a single file that contains the app, Python, Qt, adb, fastboot, payload-dumper-go and the Samsung updater. It runs on x86_64 distributions with the same glibc as the build computer or newer, so build it on an older one (for example Ubuntu 22.04).
+
+```powershell
+pwsh tools/build_appimage.ps1          # on Linux (PowerShell 7)
+.\tools\build_appimage.ps1            # on Windows: it runs the build inside WSL
+```
+
+or simply `bash tools/build_appimage.sh` on Linux. Options: `-SkipPyInstaller` / `--skip-pyinstaller` (reuse the last PyInstaller output), `-NoAppImage` / `--no-appimage` (stop at the AppDir), `-Out` / `--out` (output folder). The first run downloads `appimagetool` into `tools/.cache`.
+
+On the build computer install first: `sudo apt install python3 python3-venv unzip curl libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0` (the `libxcb-*` libraries are copied into the AppImage, because Qt's X11 plugin needs them and many systems lack them).
+
+**To run it:** `chmod +x ADB_Flash_Next-*.AppImage && ./ADB_Flash_Next-*.AppImage`. AppImages need FUSE 2 (`sudo apt install libfuse2`); without it, run `./ADB_Flash_Next-*.AppImage --appimage-extract-and-run`. The Samsung updater also needs the system library `libOpenGL.so.0` (`sudo apt install libopengl0`); the app tells you if it is missing.
+
+### From source
+
+```bash
+bash tools/setup_linux_tools.sh          # unpacks adb, fastboot, payload-dumper-go and Brokkr into bin/linux
+python3 -m venv .venv-linux && . .venv-linux/bin/activate
+python -m pip install -r requirements.txt
+python main.py
+```
+
+### Linux USB permissions
+
+Without a udev rule only root can talk to the phone over USB. The AppImage prints the rules it needs:
+
+```bash
+./ADB_Flash_Next-*.AppImage --print-udev-rules | sudo tee /etc/udev/rules.d/51-adb-flash-next.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger
+sudo usermod -aG plugdev $USER      # then log out and in, and replug the phone
+```
+
+(The same file is `packaging/linux/51-adb-flash-next.rules`.) The Samsung rule is the one recommended by Brokkr Flash; the generic Android rule is best effort, so if a phone is still not seen add a rule for its vendor id (`lsusb`) or install your distribution's Android udev rules. If Brokkr reports `opened read-only`, this is the missing rule.
 
 ## Flashing workflow
 
@@ -75,7 +125,7 @@ It is powered by [Brokkr Flash](https://github.com/Gabriel2392/brokkr-flash) (GP
 
 **Using it:** put the phone in Download Mode (switch off, hold Volume Up + Volume Down while connecting the cable, confirm with Volume Up) and press *Refresh*. Choose the files, review the *Options* and *Pit* tabs, press *Start* and confirm. Use `HOME_CSC` to keep your data and `CSC` for a clean install (it erases data): the app warns about it, and requires typing `FLASH` for destructive flashes. A PIT file (re-partition) is optional and risky; leave it off for a normal update.
 
-**Limits (beta):** Brokkr's command line does not report a percentage, so the progress shows the current stage, not a bar. A flash that has started cannot be cancelled safely; only waiting for a Wi-Fi connection or the file check can. The Samsung USB driver is needed on Windows, as for Odin. This feature has not been tested on a real device yet.
+**Limits (beta):** Brokkr's command line does not report a percentage, so the progress shows the current stage, not a bar. A flash that has started cannot be cancelled safely; only waiting for a Wi-Fi connection or the file check can. The Samsung USB driver is needed on Windows, as for Odin; on Linux see *Linux USB permissions*. This feature has not been tested on a real device yet.
 
 ## Run the test suite
 

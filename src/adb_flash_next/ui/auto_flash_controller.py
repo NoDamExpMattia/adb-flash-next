@@ -20,6 +20,7 @@ from adb_flash_next.core.flash_plan import build_plan
 from adb_flash_next.core.image_validator import format_size
 from adb_flash_next.core.models import ConnectionMode, DeviceInfo, Transport
 from adb_flash_next.core.payload_extractor import ExtractResult, cleanup_dir, new_run_dir, zip_has_payload
+from adb_flash_next.core.payload_extractor import tool_name as payload_tool_name
 from adb_flash_next.core.platform_tools import PlatformTools
 from adb_flash_next.core.progress import Phase, overall_percent
 from adb_flash_next.core.reboot import FASTBOOT_ACTIONS, run_reboot
@@ -177,7 +178,7 @@ class AutoFlashController(QObject):
             tool = self._s.payload_tool()
             if tool is None:
                 self._say(
-                    "payload-dumper-go was not found. Put payload-dumper-go.exe in the 'bin' folder next to "
+                    f"payload-dumper-go was not found. Put {payload_tool_name()} in the 'bin' folder next to "
                     "the app, or choose it in Settings. Or turn 'Extract partitions' off.", "error")
                 return
             if not zip_has_payload(zip_path):

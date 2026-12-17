@@ -1,0 +1,17 @@
+#!/bin/sh
+# Entry point of the ADB Flash Next AppImage.
+HERE="$(dirname "$(readlink -f "$0")")"
+APP="$HERE/usr/lib/adb-flash-next"
+export APPDIR="$HERE"
+
+# Helper: print the udev rules, so USB permissions can be set up without unpacking anything:
+#   ./ADB_Flash_Next-*.AppImage --print-udev-rules | sudo tee /etc/udev/rules.d/51-adb-flash-next.rules
+if [ "$1" = "--print-udev-rules" ]; then
+    exec cat "$HERE/usr/share/adb-flash-next/udev/51-adb-flash-next.rules"
+fi
+
+# Qt's X11 plugin needs a few libraries that many systems lack (libxcb-cursor and friends): they travel
+# in usr/lib/extra.
+export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$HERE/usr/lib/extra"
+
+exec "$APP/adb-flash-next" "$@"

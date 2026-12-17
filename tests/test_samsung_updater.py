@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests import _bootstrap  # noqa: F401
+from adb_flash_next.core import bundled_tools as BT
 from adb_flash_next.core import samsung_updater as S
 from adb_flash_next.core.process_runner import CommandResult
 
@@ -31,8 +32,8 @@ class TempFiles(unittest.TestCase):
 
 class LocateToolTests(TempFiles):
     def locate(self, configured=None):
-        with mock.patch.object(S, "PROJECT_ROOT", self.dir / "root"), mock.patch.object(S, "APP_DIR", self.dir / "app"), \
-                mock.patch.object(S.shutil, "which", return_value=None):
+        with mock.patch.object(BT, "PROJECT_ROOT", self.dir / "root"), mock.patch.object(BT, "APP_DIR", self.dir / "app"), \
+                mock.patch.object(S, "APP_DIR", self.dir / "app"), mock.patch.object(S.shutil, "which", return_value=None):
             return S.locate_tool(configured)
 
     def test_nothing_found(self):
@@ -69,6 +70,15 @@ class LocateToolTests(TempFiles):
         exe = exe_dir / S.tool_name(S.UPSTREAM_STEM)  # not renamed
         exe.write_bytes(b"x")
         self.assertEqual(self.locate(), exe.resolve())
+
+    def test_linux_layout_extracted_appimage_usr_bin(self):
+        """Brokkr's Linux AppImage, extracted: <folder>/usr/bin/brokkr with its libraries in <folder>/usr/lib."""
+        exe_dir = self.dir / "root" / "bin" / "linux" / "samsung-updater" / "usr" / "bin"
+        exe_dir.mkdir(parents=True)
+        exe = exe_dir / S.tool_name(S.UPSTREAM_STEM)
+        exe.write_bytes(b"x")
+        with mock.patch.object(BT.sys, "platform", "linux"):
+            self.assertEqual(self.locate(), exe.resolve())
 
     def test_renamed_exe_is_preferred_over_the_original_name(self):
         folder = self.dir / "root" / "bin" / "samsung-updater"
@@ -233,12 +243,53 @@ class OutputTests(unittest.TestCase):
         self.assertFalse(S.is_point_of_no_return("Checking MD5/XXH3 on AP_X"))
         self.assertFalse(S.is_point_of_no_return("Waiting for connection on port 13579"))
 
+    def test_flash_item_is_read_from_the_bare_file_name(self):
+        self.assertEqual(S.flash_item("super.img.lz4"), "super.img")
+        self.assertEqual(S.flash_item("\x1b[32mNON-HLOS.bin\x1b[0m"), "NON-HLOS.bin")
+        self.assertEqual(S.flash_item("xbl.elf"), "xbl.elf")
+        for line in ("Done (3s)", "Reset", "1 threads succeeded, 0 failed.", "< Loke", "Uploading PIT"):
+            self.assertIsNone(S.flash_item(line), line)
+
     def test_stage_descriptions(self):
         self.assertIn("MD5", S.describe_stage("Checking MD5/XXH3 on x"))
         self.assertIn("13579", S.describe_stage("Waiting for connection on port 13579"))
         self.assertIn("Do not unplug", S.describe_stage("Flashing has begun!"))
         self.assertEqual(S.describe_stage("Done (3s)"), "Finished.")
         self.assertIsNone(S.describe_stage("AP_X.tar.md5"))
+
+
+class LinuxHintTests(TempFiles):
+    LIB = "./brokkr: error while loading shared libraries: libOpenGL.so.0: cannot open shared object file: No such file or directory"
+
+    def test_missing_system_library_is_explained(self):
+        hint = S.linux_hint(self.LIB)
+        self.assertIn("libOpenGL.so.0", hint)
+        self.assertIn("sudo apt install libopengl0", hint)
+        other = S.linux_hint("x: error while loading shared libraries: libfoo.so.9: cannot open")
+        self.assertIn("libfoo.so.9", other)
+        self.assertNotIn("apt install", other)
+
+    def test_read_only_usb_is_explained(self):
+        hint = S.linux_hint("FAIL! UsbFsDevice: opened read-only")
+        self.assertIn("udev", hint)
+        self.assertIn("plugdev", hint)
+
+    def test_unrelated_output_has_no_hint(self):
+        self.assertIsNone(S.linux_hint("Checking MD5 ... Done"))
+
+    def test_exit_127_with_a_missing_library_is_a_startup_failure(self):
+        text = S.diagnose_failure(result(stderr=self.LIB, code=127), self.tool)
+        self.assertIn("libopengl0", text)
+        self.assertIsNone(S.diagnose_failure(result(stderr="something else", code=127), self.tool))
+
+    def test_flash_and_reboot_failures_carry_the_hint(self):
+        out = "FAIL! UsbFsDevice: opened read-only"
+        self.assertIn("udev", S.summarize_flash(result(stdout=out, code=1), self.tool)[1])
+        self.assertIn("udev", S.summarize_reboot_download(result(stdout=out, code=1), self.tool)[1])
+
+    def test_missing_tool_message_matches_the_system(self):
+        self.assertIn("bin\\samsung-updater", S.missing_tool_message("win32"))
+        self.assertIn("setup_linux_tools.sh", S.missing_tool_message("linux"))
 
 
 class SummaryTests(TempFiles):

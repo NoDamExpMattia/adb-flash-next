@@ -265,7 +265,21 @@ SOFTWARE.
   `licenses/brokkr-flash-THIRD_PARTY_NOTICES.txt`. Keep them, and Brokkr's own LICENSE file, whenever you
   redistribute the app.
 
+## Programs bundled in the Linux AppImage
+
+The Linux build ships these programs, unmodified, as separate programs (the app only starts them with
+command-line arguments). They come from the archives in `third_party/linux/`, and their notices are copied
+into the AppImage (`bin/licenses/`, `licenses/`).
+
+- **payload-dumper-go 2.1.0** - Apache License 2.0 (`bin/licenses/payload-dumper-go-LICENSE.txt`).
+  The Windows build uses the same program as `payload-dumper-go.exe`.
+- **Android SDK Platform-Tools** (`adb`, `fastboot`, ...) - the notices of the package, which include the
+  Apache License 2.0 and the licenses of its components, are in `bin/licenses/platform-tools-NOTICE.txt`.
+- **Brokkr Flash 2.5.0** - GPL v3, see its section above. On Linux the program is Brokkr's official AppImage,
+  unpacked (`bin/samsung-updater/`), so its own Qt libraries and licenses stay together with it.
+
 ## Libraries installed with pip
 
 `requests` (Apache-2.0), `pyaes` (MIT) and `qrcode` (BSD-3-Clause) are installed from PyPI and included in
-the built program by PyInstaller.
+the built program by PyInstaller. PySide6 / Qt (LGPL-3.0) is included in the same way; the AppImage also
+copies a few X11 helper libraries (libxcb-*, libxkbcommon-x11) from the build computer.

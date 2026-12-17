@@ -41,6 +41,9 @@ def run() -> int:
     _set_windows_app_id()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
+    if sys.platform.startswith("linux"):
+        # Lets Linux desktops match the window to adb-flash-next.desktop (icon and grouping in the dock).
+        app.setDesktopFileName("adb-flash-next")
     icon = _load_app_icon()
     if not icon.isNull():
         app.setWindowIcon(icon)

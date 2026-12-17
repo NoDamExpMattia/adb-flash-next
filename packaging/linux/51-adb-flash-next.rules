@@ -1,0 +1,15 @@
+# udev rules for ADB Flash Next (Linux).
+# Without them only root can talk to the phone over USB.
+#
+# Install:   ./ADB_Flash_Next-<version>-x86_64.AppImage --print-udev-rules | sudo tee /etc/udev/rules.d/51-adb-flash-next.rules
+#            sudo udevadm control --reload-rules && sudo udevadm trigger
+# Then add yourself to the plugdev group (sudo usermod -aG plugdev $USER), log out and in, and replug the phone.
+
+# Samsung in Download Mode (Odin protocol). This rule is the one recommended by Brokkr Flash.
+SUBSYSTEM=="usb", ATTR{idVendor}=="04e8", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+
+# Android phones that expose an ADB (class ff, subclass 42, protocol 01) or Fastboot (protocol 03) interface.
+# Best effort: it depends on udev filling in ID_USB_INTERFACES. If your phone is still not seen, add a rule
+# for its vendor id (lsusb shows it), or install your distribution's Android udev rules package.
+SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:ff4201:*", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:ff4203:*", MODE="0660", GROUP="plugdev", TAG+="uaccess"

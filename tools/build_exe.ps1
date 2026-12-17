@@ -20,7 +20,16 @@ if (-not (Test-Path "assets\app.ico")) {
     }
 }
 $binArgs = @()
-if (Test-Path "bin") { $binArgs = @("--add-data", "bin;bin") }  # payload-dumper-go.exe and bin\samsung-updater\ (whole folder)
+if (Test-Path "bin") {
+    # bin\linux holds the Linux programs (unpacked from third_party\linux); they have no place in the Windows build.
+    # (outside build\ on purpose: pyinstaller --clean empties that folder)
+    $binStage = Join-Path ([System.IO.Path]::GetTempPath()) "adb-flash-next-bin-windows"
+    if (Test-Path $binStage) { Remove-Item $binStage -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $binStage | Out-Null
+    robocopy "bin" $binStage /E /XD linux /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Could not prepare the bin folder (robocopy exit code $LASTEXITCODE)." }
+    $binArgs = @("--add-data", "$binStage;bin")
+}
 $samsungDir = $null
 foreach ($candidate in @("bin\samsung-updater\bin", "bin\samsung-updater")) {
     if ((Test-Path "$candidate\samsung-updater.exe") -or (Test-Path "$candidate\brokkr.exe")) { $samsungDir = $candidate; break }

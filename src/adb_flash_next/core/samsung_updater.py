@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
 
-from adb_flash_next.config.constants import APP_DIR, PROJECT_ROOT
+from adb_flash_next.config.constants import APP_DIR
+from adb_flash_next.core.bundled_tools import bin_directories, executable_name, first_existing_file
 from adb_flash_next.core.process_runner import CommandResult
 
 TOOL_STEM = "samsung-updater"
@@ -51,33 +52,49 @@ _THREADS = re.compile(r"^(\d+) threads succeeded, (\d+) failed", re.IGNORECASE)
 # Lines after which stopping the program could leave the phone half-written.
 _POINT_OF_NO_RETURN = ("uploading pit", "flashing has begun")
 
+# While flashing, Brokkr prints the bare file name of each image as it starts to write it (e.g. super.img.lz4).
+_FLASH_ITEM = re.compile(r"^[\w.+-]+\.[A-Za-z0-9]{1,8}$")
+
 
 # ------------------------------------------------------------------------ finding the program
 def tool_name(stem: str = TOOL_STEM) -> str:
-    return f"{stem}.exe" if sys.platform == "win32" else stem
+    return executable_name(stem)
+
+
+# Where the program can sit inside a bin folder. Windows' portable ZIP keeps it in bin\; on Linux the
+# extracted Brokkr AppImage keeps it in usr/bin/. Both hold the libraries the program needs next to it.
+_SUBFOLDERS = ("samsung-updater/bin", "samsung-updater/usr/bin", "samsung-updater", "")
 
 
 def locate_tool(configured: str | None = None) -> Path | None:
-    """Find samsung-updater: the saved path, then bin/samsung-updater/bin/ (Brokkr's own portable layout),
-    bin/samsung-updater/, bin/, next to the program, PATH."""
+    """Find samsung-updater: the saved path, then the bundled bin folders (Windows: bin/samsung-updater/bin/,
+    Linux: bin/linux/samsung-updater/usr/bin/), next to the program, PATH."""
     candidates: list[Path] = []
     if configured:
         candidates.append(Path(configured))
     for stem in (TOOL_STEM, UPSTREAM_STEM):
         name = tool_name(stem)
-        for root in (PROJECT_ROOT, APP_DIR):
-            candidates += [root / "bin" / TOOL_STEM / "bin" / name, root / "bin" / TOOL_STEM / name, root / "bin" / name]
+        for folder in bin_directories():
+            candidates += [folder / sub / name if sub else folder / name for sub in _SUBFOLDERS]
         candidates.append(APP_DIR / name)
         on_path = shutil.which(stem)
         if on_path:
             candidates.append(Path(on_path))
-    for candidate in candidates:
-        try:
-            if candidate.is_file():
-                return candidate.resolve()
-        except OSError:
-            continue
-    return None
+    return first_existing_file(candidates)
+
+
+def missing_tool_message(platform: str | None = None) -> str:
+    """Plain text: what to do when the updater is not found (differs between Windows and Linux)."""
+    name = tool_name()
+    if (platform or sys.platform).startswith("win"):
+        return (
+            f"The Samsung updater ({name}) was not found. Put the whole Brokkr portable folder in "
+            "bin\\samsung-updater\\ (the exe goes in its bin subfolder, see the README), or choose the file below."
+        )
+    return (
+        "The Samsung updater (Brokkr) was not found. Run tools/setup_linux_tools.sh once (it unpacks the Linux "
+        "programs from third_party/linux into bin/linux), or choose the 'brokkr' file below."
+    )
 
 
 def check_installation(tool: Path) -> list[str]:
@@ -92,10 +109,42 @@ def check_installation(tool: Path) -> list[str]:
     return problems
 
 
+_MISSING_LIBRARY = re.compile(r"error while loading shared libraries:\s*(\S+?):", re.IGNORECASE)
+_LIBRARY_PACKAGES = {  # Debian/Ubuntu package names; other distributions name them differently
+    "libOpenGL.so.0": "libopengl0",
+    "libGLX.so.0": "libglx0",
+    "libGL.so.1": "libgl1",
+    "libEGL.so.1": "libegl1",
+    "libxkbcommon.so.0": "libxkbcommon0",
+    "libfontconfig.so.1": "libfontconfig1",
+    "libdbus-1.so.3": "libdbus-1-3",
+}
+
+
+def linux_hint(output: str) -> str | None:
+    """A fix for the two things that usually go wrong on Linux, or None for any other output."""
+    text = strip_ansi(output)
+    missing = _MISSING_LIBRARY.search(text)
+    if missing:
+        library = missing.group(1)
+        package = _LIBRARY_PACKAGES.get(library)
+        install = f" On Debian/Ubuntu: sudo apt install {package}." if package else ""
+        return f"The Samsung updater needs the system library {library}, which this computer does not have.{install}"
+    if "opened read-only" in text.lower():
+        return (
+            "Linux does not let your user write to the Samsung USB device. Install the udev rule from the README "
+            "('Linux USB permissions'), unplug and replug the phone, and make sure you are in the plugdev group."
+        )
+    return None
+
+
 def diagnose_failure(result: CommandResult, tool: Path) -> str | None:
     """A clear explanation when the program could not start, otherwise None."""
     if result.error:
         return result.error
+    library = linux_hint(result.combined_output) if result.returncode == 127 else None
+    if library:
+        return library
     if result.returncode in _DLL_NOT_FOUND:
         reasons = check_installation(tool)
         if reasons:
@@ -280,6 +329,14 @@ def is_point_of_no_return(text: str) -> bool:
     return any(low.startswith(marker) for marker in _POINT_OF_NO_RETURN)
 
 
+def flash_item(text: str) -> str | None:
+    """The image being written ("super.img"), or None. Only meaningful after "Flashing has begun!"."""
+    line = strip_ansi(text).strip()
+    if not _FLASH_ITEM.match(line):
+        return None
+    return line[:-4] if line.lower().endswith(".lz4") else line
+
+
 def describe_stage(text: str) -> str | None:
     """A short status for the page, or None when the line is not a stage change."""
     line = strip_ansi(text).strip()
@@ -312,9 +369,11 @@ def summarize_flash(result: CommandResult, tool: Path) -> tuple[str, str]:
         return "ERROR", "The program did not finish in time and was stopped."
     if result.returncode == 0:
         return "SUCCESS", "Flash finished successfully."
+    hint = linux_hint(result.combined_output)
+    extra = f" {hint}" if hint else ""
     if result.returncode == 2:
-        return "ERROR", f"The flash did not start: {_last_meaningful_line(result)}"
-    return "ERROR", f"The flash failed: {_last_meaningful_line(result)}"
+        return "ERROR", f"The flash did not start: {_last_meaningful_line(result)}{extra}"
+    return "ERROR", f"The flash failed: {_last_meaningful_line(result)}{extra}"
 
 
 def _last_meaningful_line(result: CommandResult) -> str:
@@ -335,4 +394,5 @@ def summarize_reboot_download(result: CommandResult, tool: Path) -> tuple[str, s
         return "INFO", "No connected Samsung needs to be rebooted: it is already in Download Mode."
     if result.returncode == 0:
         return "SUCCESS", "The reboot command was sent. Wait for the Download Mode screen on the phone."
-    return "ERROR", f"Could not reboot into Download Mode: {_last_meaningful_line(result)}"
+    hint = linux_hint(result.combined_output)
+    return "ERROR", f"Could not reboot into Download Mode: {_last_meaningful_line(result)}" + (f" {hint}" if hint else "")

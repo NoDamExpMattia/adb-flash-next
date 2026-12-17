@@ -34,3 +34,9 @@ Thumbs.db
 # Device images and local archives
 *.img
 *.zip
+
+# Linux build products (the programs themselves travel as the archives in third_party/linux)
+bin/linux/
+.venv-linux/
+tools/.cache/
+!third_party/linux/*.zip

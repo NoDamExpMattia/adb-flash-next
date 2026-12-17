@@ -10,6 +10,7 @@ from adb_flash_next.core.process_runner import CommandResult, run_streaming
 from adb_flash_next.core.samsung_updater import (
     classify_line,
     describe_stage,
+    flash_item,
     is_point_of_no_return,
     strip_ansi,
 )
@@ -24,6 +25,7 @@ class SamsungWorker(QThread):
 
     log_message = Signal(str, str)  # level, message
     stage_changed = Signal(str)
+    partition_changed = Signal(str)  # image now being written, e.g. "super.img"
     committed = Signal()  # the phone is now being written: no more cancelling
     finished_result = Signal(object)  # CommandResult
 
@@ -34,6 +36,7 @@ class SamsungWorker(QThread):
         self._max_seconds = max_seconds
         self._cancel = threading.Event()
         self._committed = False
+        self._flashing = False
 
     def is_committed(self) -> bool:
         return self._committed
@@ -52,6 +55,14 @@ class SamsungWorker(QThread):
         if is_point_of_no_return(line) and not self._committed:
             self._committed = True
             self.committed.emit()
+        item = flash_item(line) if self._flashing else None
+        if item:
+            self.log_message.emit("INFO", f"Flashing {item}")
+            self.stage_changed.emit(f"Flashing {item}. Do not unplug the phone.")
+            self.partition_changed.emit(item)
+            return
+        if line.lower().startswith("flashing has begun"):
+            self._flashing = True
         level = classify_line(line)
         if stream == "stderr" and level == "INFO":
             level = "WARNING"

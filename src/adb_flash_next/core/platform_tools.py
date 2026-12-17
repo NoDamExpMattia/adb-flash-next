@@ -1,7 +1,7 @@
 """Locate and validate the official Google Android Platform-Tools (adb + fastboot).
 
-The tools are NOT bundled with this application. The user points the app at a
-folder, or the app looks in a few well-known places.
+Windows builds do not bundle them: the user points the app at a folder, or the app looks in a few
+well-known places. The Linux AppImage does bundle them, in a 'platform-tools' folder next to the program.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 from adb_flash_next.config.constants import APP_DIR, TIMEOUT_TOOL_VERSION
+from adb_flash_next.core.bundled_tools import bin_directories
 from adb_flash_next.core.process_runner import CommandResult, run_command
 
 Runner = Callable[..., CommandResult]
@@ -96,6 +97,8 @@ def candidate_directories(configured: str | None) -> list[tuple[str, Path]]:
         candidates.append(("the folder saved in Settings", Path(configured)))
     candidates.append(("the 'platform-tools' folder inside the program folder", APP_DIR / "platform-tools"))
     candidates.append(("the 'platform-tools' folder next to the program folder", APP_DIR.parent / "platform-tools"))
+    for folder in bin_directories():  # e.g. bin/linux/platform-tools, filled by tools/setup_linux_tools.sh
+        candidates.append(("the bundled 'platform-tools' in bin", folder / "platform-tools"))
     on_path = shutil.which("adb")
     if on_path:
         candidates.append(("the system PATH", Path(on_path).parent))

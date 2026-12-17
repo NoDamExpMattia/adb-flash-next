@@ -7,7 +7,6 @@ Works for FULL OTA ROMs. Incremental OTAs need a base image and are not supporte
 from __future__ import annotations
 
 import shutil
-import sys
 import threading
 import time
 import zipfile
@@ -15,34 +14,31 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
-from adb_flash_next.config.constants import APP_DIR, PROJECT_ROOT, SUPPORTED_PARTITIONS
+from adb_flash_next.config.constants import APP_DIR, SUPPORTED_PARTITIONS
 from adb_flash_next.config.settings import app_data_dir
+from adb_flash_next.core.bundled_tools import bin_directories, executable_name, first_existing_file
 from adb_flash_next.core.process_runner import CommandResult, run_streaming
 
 LineFn = Callable[[str, str], None]  # (level, message)
 
 
 def tool_name() -> str:
-    return "payload-dumper-go.exe" if sys.platform == "win32" else "payload-dumper-go"
+    return executable_name("payload-dumper-go")
 
 
 def locate_tool(configured: str | None = None) -> Path | None:
-    """Find payload-dumper-go: the saved path, a 'bin' folder (bundled), next to the program, or PATH."""
+    """Find payload-dumper-go: the saved path, the bundled 'bin' folders (see bundled_tools), next to the
+    program, or PATH. Windows takes the .exe, Linux the file without extension."""
     candidates: list[Path] = []
     if configured:
         candidates.append(Path(configured))
     name = tool_name()
-    candidates += [PROJECT_ROOT / "bin" / name, APP_DIR / "bin" / name, APP_DIR / name]
+    candidates += [folder / name for folder in bin_directories()]
+    candidates.append(APP_DIR / name)
     on_path = shutil.which("payload-dumper-go")
     if on_path:
         candidates.append(Path(on_path))
-    for candidate in candidates:
-        try:
-            if candidate.is_file():
-                return candidate.resolve()
-        except OSError:
-            continue
-    return None
+    return first_existing_file(candidates)
 
 
 def zip_has_payload(path: Path) -> bool:

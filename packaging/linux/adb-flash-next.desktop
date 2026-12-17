@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ADB Flash Next
+GenericName=Android and Samsung flasher
+Comment=Flash Android and Samsung devices with buttons instead of terminal commands
+Exec=adb-flash-next
+Icon=adb-flash-next
+Terminal=false
+Categories=Utility;System;
+Keywords=adb;fastboot;android;samsung;odin;flash;rom;
+StartupWMClass=adb-flash-next

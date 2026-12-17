@@ -9,7 +9,9 @@ Safety rules enforced here:
 from __future__ import annotations
 
 import collections
+import os
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -19,6 +21,28 @@ from typing import Callable, Sequence
 # Hides the console window that would otherwise flash on Windows.
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _POLL_STEP_SECONDS = 0.2
+
+
+def child_environment(
+    environ: dict[str, str] | None = None, frozen: bool | None = None, platform: str | None = None
+) -> dict[str, str] | None:
+    """Environment for the programs this app starts. None means "inherit unchanged".
+
+    In a frozen Linux build (PyInstaller, inside the AppImage) the bootloader puts the app's own library
+    folder first in LD_LIBRARY_PATH. adb, fastboot and the Samsung updater must not load those libraries
+    instead of their own, so the user's original value is put back (PyInstaller keeps it in
+    LD_LIBRARY_PATH_ORIG, and the variable is removed if there was none).
+    """
+    is_frozen = bool(getattr(sys, "frozen", False)) if frozen is None else frozen
+    if not is_frozen or not (platform or sys.platform).startswith("linux"):
+        return None
+    env = dict(os.environ if environ is None else environ)
+    original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original is not None:
+        env["LD_LIBRARY_PATH"] = original
+    else:
+        env.pop("LD_LIBRARY_PATH", None)
+    return env
 _MAX_STORED_LINES = 5000
 
 
@@ -123,6 +147,7 @@ def run_command(
             stderr=subprocess.PIPE,
             shell=False,
             creationflags=_CREATE_NO_WINDOW,
+            env=child_environment(),
         )
     except (OSError, ValueError) as exc:
         return CommandResult(argv, None, error=f"Could not start the command: {exc}")
@@ -216,6 +241,7 @@ def run_streaming(
             stderr=subprocess.PIPE,
             shell=False,
             creationflags=_CREATE_NO_WINDOW,
+            env=child_environment(),
         )
     except (OSError, ValueError) as exc:
         return CommandResult(argv, None, error=f"Could not start the command: {exc}")

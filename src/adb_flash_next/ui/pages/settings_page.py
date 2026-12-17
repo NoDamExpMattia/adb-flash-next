@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
 )
 
 from adb_flash_next.config.constants import APP_NAME, APP_VERSION, AUTHOR_HANDLE, AUTHOR_URL, NOT_AVAILABLE
+from adb_flash_next.core.bundled_tools import program_file_filter
+from adb_flash_next.core.payload_extractor import tool_name as payload_tool_name
 from adb_flash_next.core.platform_tools import PlatformTools
 from adb_flash_next.ui.m3.button import M3Button
 from adb_flash_next.ui.m3.segmented import M3Segmented
@@ -169,7 +171,7 @@ class SettingsPage(QWidget):
         pay_row.addStretch()
         pay.addLayout(pay_row)
         pay_note = QLabel(
-            "Used by Auto Flash > Extract partitions. Put payload-dumper-go.exe in the 'bin' folder next to "
+            f"Used by Auto Flash > Extract partitions. Put {payload_tool_name()} in the 'bin' folder next to "
             "the app and it is found automatically."
         )
         pay_note.setObjectName("Muted")
@@ -302,7 +304,7 @@ class SettingsPage(QWidget):
 
     def _on_choose_payload(self) -> None:
         path, _filter = QFileDialog.getOpenFileName(
-            self, "Select payload-dumper-go", "", "Programs (*.exe);;All files (*)"
+            self, "Select payload-dumper-go", "", program_file_filter()
         )
         if path:
             self.payload_tool_chosen.emit(path)

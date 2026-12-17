@@ -25,6 +25,7 @@ from adb_flash_next.core.auto_flash import STEP_TITLES, AutoStage, step_states
 from adb_flash_next.core.flash_plan import PartitionSelection
 from adb_flash_next.core.image_validator import LEVEL_ERROR, LEVEL_OK, format_size, validate_image
 from adb_flash_next.core.models import DeviceInfo, PartitionScheme
+from adb_flash_next.core.payload_extractor import tool_name as payload_tool_name
 from adb_flash_next.core.recovery_guide import AUTO_FLASH_STEPS
 from adb_flash_next.core.slot_resolver import SlotChoice
 from adb_flash_next.core.sideload import LEVEL_ERROR as ZIP_ERROR
@@ -437,7 +438,7 @@ class AutoFlashPage(QWidget):
             return
         if self._extract_tool is None:
             self._extract_hint.setText(
-                "payload-dumper-go was not found. Put payload-dumper-go.exe in the 'bin' folder next to the "
+                f"payload-dumper-go was not found. Put {payload_tool_name()} in the 'bin' folder next to the "
                 "app, or choose it in Settings."
             )
             self._extract_hint.setStyleSheet(f"color: {Colors.ERROR};")

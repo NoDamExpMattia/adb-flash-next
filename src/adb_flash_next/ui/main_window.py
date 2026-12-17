@@ -194,7 +194,7 @@ class MainWindow(QMainWindow):
     def _samsung_tool_ready(self) -> Path | None:
         tool = self._samsung_tool
         if tool is None:
-            self.samsung_page.log("ERROR", "The Samsung updater (samsung-updater.exe) was not found. See the README.")
+            self.samsung_page.log("ERROR", su.missing_tool_message())
             return None
         problems = su.check_installation(tool)
         if problems:
@@ -217,6 +217,7 @@ class MainWindow(QMainWindow):
         worker = SamsungWorker(command, mode, max_seconds={"list": 30.0, "reboot": 90.0}.get(mode), parent=self)
         worker.log_message.connect(self.samsung_page.log)
         worker.stage_changed.connect(self.samsung_page.set_status)
+        worker.partition_changed.connect(self.samsung_page.set_partition)
         worker.committed.connect(lambda: self.samsung_page.set_can_cancel(False))
         worker.finished_result.connect(lambda result, m=mode, t=tool: self._on_samsung_finished(m, t, result))
         self._samsung_worker = worker
@@ -270,6 +271,7 @@ class MainWindow(QMainWindow):
 
     def _on_samsung_finished(self, mode: str, tool: Path, result) -> None:
         self._samsung_worker = None
+        self.samsung_page.set_partition("")
         if mode == "list":
             problem = su.diagnose_failure(result, tool)
             if problem:

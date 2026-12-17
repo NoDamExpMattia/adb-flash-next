@@ -15,17 +15,21 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QScrollArea,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from adb_flash_next.core.bundled_tools import program_file_filter
 from adb_flash_next.core.samsung_updater import (
     SLOTS,
     FlashRequest,
     SamsungDevice,
     check_installation,
+    missing_tool_message,
     risk_notes,
+    tool_name,
 )
 from adb_flash_next.ui.m3.button import M3Button
 from adb_flash_next.ui.m3.segmented import M3Segmented
@@ -76,6 +80,8 @@ class SamsungPage(QWidget):
         self._can_cancel = False
         self._devices: list[SamsungDevice] = []
         self._devices_known = False
+        self._partition = ""  # image being written right now
+        self._target_shown: str | None = None
         self._files: dict[str, Path] = {}
         self._pit: Path | None = None
         self._last_dir = str(Path.home())
@@ -119,7 +125,7 @@ class SamsungPage(QWidget):
         self._banner.setTextFormat(Qt.TextFormat.RichText)
         root.addWidget(self._banner)
         banner_row = QHBoxLayout()
-        self._choose_tool = M3Button("Choose samsung-updater.exe...", "tonal", height=44)
+        self._choose_tool = M3Button(f"Choose {tool_name()}...", "tonal", height=44)
         self._choose_tool.clicked.connect(self._on_choose_tool)
         banner_row.addWidget(self._choose_tool)
         banner_row.addStretch()
@@ -135,7 +141,8 @@ class SamsungPage(QWidget):
         for _ in range(SLOT_COUNT):
             box = QLabel()
             box.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            box.setMinimumHeight(34)
+            box.setMinimumHeight(48)  # two lines while flashing: image name above the port
+            box.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)  # never widen the page
             top.addWidget(box, 1)
             self._slot_boxes.append(box)
         self._refresh_btn = M3Button("Refresh", "tonal", icon="refresh", height=40)
@@ -161,7 +168,7 @@ class SamsungPage(QWidget):
         self._stack.addWidget(self._build_log_tab())
         self._stack.addWidget(self._build_options_tab())
         self._stack.addWidget(self._build_pit_tab())
-        middle.addWidget(left, 5)
+        middle.addWidget(left, 4)
 
         right, right_layout = _card()
         for slot in SLOTS:
@@ -277,7 +284,7 @@ class SamsungPage(QWidget):
         check = M3Checkbox("")
         check.toggled.connect(self._on_options_changed)
         button = M3Button(slot, "tonal", height=44)
-        button.setFixedWidth(120)
+        button.setFixedWidth(96)
         button.clicked.connect(lambda _checked=False, s=slot: self._on_choose_file(s))
         label = ElidedLabel("")
         row.addWidget(check)
@@ -308,6 +315,12 @@ class SamsungPage(QWidget):
 
     def set_can_cancel(self, can_cancel: bool) -> None:
         self._can_cancel = self._busy and can_cancel
+        self._refresh()
+
+    def set_partition(self, name: str) -> None:
+        """Show (or with "" clear) the image being written in the phone's box, like Odin does."""
+        self._partition = name
+        self._target_shown = self._target.currentData() if not self._wireless.isChecked() else None
         self._refresh()
 
     def devices_known(self) -> bool:
@@ -398,9 +411,9 @@ class SamsungPage(QWidget):
         self._stack.setCurrentIndex({"log": 0, "options": 1, "pit": 2}.get(value, 0))
 
     def _on_choose_tool(self) -> None:
-        name = "samsung-updater.exe" if self._tool is None else self._tool.name
+        name = tool_name() if self._tool is None else self._tool.name
         path, _filter = QFileDialog.getOpenFileName(
-            self, f"Select {name}", self._last_dir, "Programs (*.exe);;All files (*)"
+            self, f"Select {name}", self._last_dir, program_file_filter()
         )
         if path:
             self._last_dir = str(Path(path).parent)
@@ -458,10 +471,7 @@ class SamsungPage(QWidget):
     def _refresh(self) -> None:
         # banner
         if self._tool is None:
-            text = (
-                "The Samsung updater (samsung-updater.exe) was not found. Put the whole Brokkr portable folder in "
-                "<b>bin\\samsung-updater\\</b> (the exe goes in its <b>bin</b> subfolder, see the README), or choose the file below."
-            )
+            text = html.escape(missing_tool_message())
             self._banner.setText(f'<span style="color:{Colors.WARNING}">{text}</span>')
         elif self._tool_problems:
             self._banner.setText(f'<span style="color:{Colors.ERROR}">{html.escape(self._tool_problems[0])}</span>')
@@ -473,8 +483,17 @@ class SamsungPage(QWidget):
         # Odin-style device boxes
         odin = [d for d in self._devices if d.odin_mode]
         for index, box in enumerate(self._slot_boxes):
-            if index < len(odin):
-                box.setText(f"{index}:[{odin[index].sysname}]")
+            port = f"{index}:[{odin[index].sysname}]" if index < len(odin) else ""
+            # Every targeted phone is written in step. Wi-Fi or no scan yet: use the first box.
+            if port:
+                writing = self._target_shown in (None, odin[index].sysname)
+            else:
+                writing = index == 0 and not odin
+            item = self._partition if writing else ""
+            box.setToolTip(item)
+            if port or item:
+                short = box.fontMetrics().elidedText(item, Qt.TextElideMode.ElideMiddle, max(box.width() - 20, 60))
+                box.setText("\n".join(part for part in (short, port) if part))
                 box.setStyleSheet(
                     f"background: {Colors.ACCENT_SOFT}; color: {Colors.SUCCESS}; border: 1px solid {Colors.SUCCESS}; "
                     "border-radius: 10px; font-weight: bold; padding: 2px 6px;"
